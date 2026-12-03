@@ -2,10 +2,24 @@ import {disposal} from "./disposal.js";
 import {bubbles} from "./event.js";
 
 export function bind(target, source, invalidation = disposal(target)) {
+  let dispatched;
   const sourceEvent = eventof(source);
-  const onsource = () => set(target, source);
-  const ontarget = () => (set(source, target), source.dispatchEvent(new Event(sourceEvent, bubbles)));
-  onsource();
+  const onsource = (event) => {
+    const value = get(source);
+    // Preserve the edit when the source kept the target's value.
+    if (event !== dispatched || !Object.is(value, get(target))) set(target, value);
+  };
+  const ontarget = () => {
+    set(source, get(target));
+    const previous = dispatched;
+    dispatched = new Event(sourceEvent, bubbles);
+    try {
+      source.dispatchEvent(dispatched);
+    } finally {
+      dispatched = previous;
+    }
+  };
+  set(target, get(source));
   target.addEventListener(eventof(target), ontarget);
   source.addEventListener(sourceEvent, onsource);
   invalidation.then(() => source.removeEventListener(sourceEvent, onsource));
@@ -23,8 +37,7 @@ function get(input) {
   }
 }
 
-function set(target, source) {
-  const value = get(source);
+function set(target, value) {
   switch (target.type) {
     case "range":
     case "number": target.valueAsNumber = value; break;
