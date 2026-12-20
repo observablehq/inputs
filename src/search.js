@@ -13,16 +13,19 @@ export function search(data, {
   label,
   query = "", // initial search query
   placeholder = "Search", // placeholder text to show when empty
-  columns = maybeColumns(data),
+  columns,
   spellcheck,
   autocomplete,
   autocapitalize,
-  filter = columns === undefined ? searchFilter : columnFilter(columns), // returns the filter function given query
+  filter, // returns the filter function given query
   datalist,
   disabled,
   required = true, // if true, the value is everything if nothing is selected
   width
 } = {}) {
+  const dataColumns = maybeColumns(data);
+  if (columns === undefined) columns = dataColumns;
+  if (filter === undefined) filter = columns === undefined ? searchFilter : columnFilter(columns);
   let value = [];
   data = arrayify(data);
   required = !!required;
@@ -48,7 +51,7 @@ export function search(data, {
   form.addEventListener("submit", preventDefault);
   function oninput() {
     value = input.value || required ? data.filter(filter(input.value)) : [];
-    if (columns !== undefined) value.columns = columns;
+    if (dataColumns !== undefined) value.columns = dataColumns;
     output.value = format(value.length);
   }
   oninput();
