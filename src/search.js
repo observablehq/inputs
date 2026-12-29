@@ -118,7 +118,7 @@ function* valuesof(d) {
 }
 
 function termFilter(term) {
-  return new RegExp(`(?:^|[^\\p{L}-])${escapeRegExp(term)}`, "iu");
+  return new RegExp(`(?:^|[^\\p{L}])${escapeRegExp(term)}`, "iu");
 }
 
 function escapeRegExp(text) {
