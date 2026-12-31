@@ -60,10 +60,10 @@ export function search(data, {
     },
     query: {
       get() {
-        return query;
+        return input.value;
       },
       set(v) {
-        query = input.value = stringify(v);
+        input.value = stringify(v);
         oninput();
       }
     }
