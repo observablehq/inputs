@@ -121,6 +121,7 @@ function initialize(
         appendRow(array[k], k);
       }
     }
+    observeLastRow();
   }
 
   function appendRow(d, i) {
@@ -253,8 +254,27 @@ function initialize(
     value = undefined; // lazily computed
   }
 
-  root.addEventListener("scroll", () => {
-    if (root.scrollHeight - root.scrollTop < rows * rowHeight * 1.5 && n < minlengthof(n + 1)) {
+  // A tall table may show every currently rendered row, leaving no scroll
+  // event to trigger pagination. Observe the last row instead, including a
+  // small margin so the next page is rendered before reaching the bottom.
+  const IntersectionObserver = root.ownerDocument.defaultView?.IntersectionObserver;
+  let observer;
+  function observeLastRow() {
+    observer?.disconnect();
+    if (!IntersectionObserver || !tbody.lastElementChild || (N !== undefined && n >= N)) return;
+    if (!observer) observer = new IntersectionObserver(entries => {
+      if (entries.some(({target, isIntersecting}) => target === tbody.lastElementChild && isIntersecting)) {
+        const next = minlengthof(n + rows);
+        if (next > n) appendRows(n, n = next);
+        else observer.disconnect();
+      }
+    }, {root, rootMargin: `0px 0px ${rows * rowHeight / 2}px`});
+    observer.observe(tbody.lastElementChild);
+  }
+
+  // Retain scroll-based pagination where IntersectionObserver is unavailable.
+  if (!IntersectionObserver) root.addEventListener("scroll", () => {
+    if (root.scrollHeight - root.scrollTop - root.clientHeight < rows * rowHeight / 2 && n < minlengthof(n + 1)) {
       appendRows(n, n = minlengthof(n + rows));
     }
   });
